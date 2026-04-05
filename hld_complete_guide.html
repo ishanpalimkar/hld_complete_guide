@@ -1,0 +1,1498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>High Level Design — Complete Learning Guide</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;0,9..144,900;1,9..144,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #FAF7F2;
+    --bg-warm: #F5F0E8;
+    --surface: #FFFFFF;
+    --surface-dim: #F0EBE3;
+    --border: #E2DCD4;
+    --border-strong: #C8C0B4;
+    --text: #2C2520;
+    --text-secondary: #5C534A;
+    --text-muted: #8A8078;
+    --text-dim: #B0A89E;
+
+    /* Section accent colors — each topic area gets its own hue for memory association */
+    --clr-intro: #B85C38;      /* warm terracotta for intro/overview */
+    --clr-toolkit: #2D6A4F;    /* forest green for toolkit */
+    --clr-concepts: #5B4FCF;   /* indigo for theory/concepts */
+    --clr-queues: #C2540A;     /* burnt orange for message queues */
+    --clr-beyond: #7B2D8E;     /* plum for advanced topics */
+    --clr-process: #1A6B8A;    /* teal for interview process */
+    --clr-memory: #A63D40;     /* burgundy for retention system */
+
+    --code-bg: #2C2520;
+    --code-text: #E8E0D8;
+    --radius: 10px;
+    --sidebar-w: 272px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Source Serif 4', Georgia, serif;
+    font-optical-sizing: auto;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.85;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── Reading progress bar ── */
+  .progress-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--border);
+    z-index: 1000;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--clr-intro), var(--clr-toolkit), var(--clr-concepts), var(--clr-queues), var(--clr-beyond), var(--clr-process), var(--clr-memory));
+    transition: width 0.15s ease-out;
+  }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    position: fixed;
+    top: 3px; left: 0;
+    width: var(--sidebar-w);
+    height: calc(100vh - 3px);
+    overflow-y: auto;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 32px 0 40px;
+    z-index: 100;
+  }
+
+  .sidebar .logo {
+    padding: 0 24px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+
+  .sidebar .logo span {
+    font-family: 'Fraunces', serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--clr-intro);
+    letter-spacing: 0.5px;
+  }
+
+  .sidebar .logo .subtitle {
+    display: block;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+    margin-top: 4px;
+  }
+
+  .sidebar a {
+    display: block;
+    padding: 5px 24px;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-family: 'Source Serif 4', serif;
+    font-size: 13px;
+    border-left: 2.5px solid transparent;
+    transition: all 0.2s ease;
+  }
+
+  .sidebar a:hover {
+    color: var(--text);
+    background: var(--bg-warm);
+  }
+
+  .sidebar a.active {
+    color: var(--text);
+    font-weight: 600;
+    background: var(--bg-warm);
+  }
+
+  .sidebar a.section-link {
+    color: var(--text-secondary);
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 1px;
+    margin-top: 20px;
+    padding-top: 8px;
+    text-transform: uppercase;
+  }
+
+  /* Color-coded sidebar section links */
+  .sidebar a.section-link[href="#what-is-hld"] { border-left-color: var(--clr-intro); }
+  .sidebar a.section-link[href="#toolkit"] { border-left-color: var(--clr-toolkit); }
+  .sidebar a.section-link[href="#core-concepts"] { border-left-color: var(--clr-concepts); }
+  .sidebar a.section-link[href="#mq-video"] { border-left-color: var(--clr-queues); }
+  .sidebar a.section-link[href="#beyond"] { border-left-color: var(--clr-beyond); }
+  .sidebar a.section-link[href="#hld-process"] { border-left-color: var(--clr-process); }
+  .sidebar a.section-link[href="#mental-model"] { border-left-color: var(--clr-memory); }
+
+  .sidebar a.sub { padding-left: 36px; font-size: 12.5px; }
+
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── Main content ── */
+  main {
+    margin-left: var(--sidebar-w);
+    max-width: 780px;
+    padding: 48px 56px 120px;
+  }
+
+  /* ── Hero ── */
+  .hero {
+    padding: 40px 0 52px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 72px;
+    position: relative;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -48px; right: -56px; left: -56px; bottom: 0;
+    background:
+      radial-gradient(ellipse 50% 60% at 80% 20%, rgba(184, 92, 56, 0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 50% at 20% 80%, rgba(45, 106, 79, 0.04) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--clr-intro);
+    margin-bottom: 16px;
+    font-weight: 500;
+  }
+
+  h1 {
+    font-family: 'Fraunces', serif;
+    font-size: 52px;
+    font-weight: 900;
+    line-height: 1.05;
+    margin-bottom: 20px;
+    color: var(--text);
+    letter-spacing: -1px;
+  }
+
+  h1 span {
+    color: var(--clr-concepts);
+    font-style: italic;
+  }
+
+  .hero-desc {
+    color: var(--text-secondary);
+    font-size: 17px;
+    max-width: 540px;
+    line-height: 1.75;
+  }
+
+  .tag-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 28px; }
+
+  .tag {
+    border-radius: 100px;
+    padding: 4px 14px;
+    font-size: 11px;
+    font-weight: 500;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.3px;
+  }
+
+  /* ── Sections ── */
+  .section {
+    margin-bottom: 88px;
+    animation: fadeUp 0.5s ease-out both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  /* Color-coded section numbers */
+  #what-is-hld .section-num { color: var(--clr-intro); }
+  #toolkit .section-num { color: var(--clr-toolkit); }
+  #core-concepts .section-num { color: var(--clr-concepts); }
+  #mq-video .section-num { color: var(--clr-queues); }
+  #beyond .section-num { color: var(--clr-beyond); }
+  #hld-process .section-num { color: var(--clr-process); }
+  #mental-model .section-num { color: var(--clr-memory); }
+
+  h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 30px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: -0.3px;
+  }
+
+  h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 44px 0 14px;
+    letter-spacing: -0.2px;
+  }
+
+  h4 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-secondary);
+    margin: 24px 0 10px;
+  }
+
+  p { color: var(--text-secondary); margin-bottom: 16px; }
+  p strong { color: var(--text); }
+
+  /* ── Callouts ── */
+  .callout {
+    border-left: 3px solid var(--clr-concepts);
+    background: #F0EEF8;
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 18px 22px;
+    margin: 24px 0;
+    position: relative;
+  }
+
+  .callout.orange { border-left-color: var(--clr-queues); background: #FDF4ED; }
+  .callout.green { border-left-color: var(--clr-toolkit); background: #EDF5F0; }
+  .callout.red { border-left-color: var(--clr-memory); background: #F8EDEE; }
+  .callout.purple { border-left-color: var(--clr-beyond); background: #F4EDF6; }
+
+  .callout-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    color: var(--clr-concepts);
+  }
+
+  .callout.orange .callout-title { color: var(--clr-queues); }
+  .callout.green .callout-title { color: var(--clr-toolkit); }
+  .callout.red .callout-title { color: var(--clr-memory); }
+  .callout.purple .callout-title { color: var(--clr-beyond); }
+  .callout p { margin: 0; font-size: 14.5px; line-height: 1.75; }
+
+  /* ── Code ── */
+  pre {
+    background: var(--code-bg);
+    border: none;
+    border-radius: var(--radius);
+    padding: 22px 26px;
+    overflow-x: auto;
+    margin: 20px 0;
+    box-shadow: 0 4px 16px rgba(44, 37, 32, 0.12);
+  }
+
+  code {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--code-text);
+  }
+
+  p code, td code {
+    background: var(--surface-dim);
+    color: var(--text);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.88em;
+  }
+
+  .kw { color: #EF8E73; }
+  .val { color: #7CB3E0; }
+  .str { color: #A8D4A0; }
+  .num { color: #E8C96A; }
+  .cm { color: #786F64; font-style: italic; }
+  .fn { color: #C9A5E8; }
+  .key { color: #E8B76A; }
+
+  /* ── Tables ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 20px 0;
+    font-size: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  th {
+    background: var(--bg-warm);
+    text-align: left;
+    padding: 12px 16px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+  }
+
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+    vertical-align: top;
+    line-height: 1.6;
+  }
+
+  td strong { color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: rgba(240, 235, 227, 0.4); }
+  tr:hover td { background: var(--bg-warm); }
+
+  /* ── Diagram wrapper ── */
+  .diagram-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px;
+    margin: 24px 0;
+    overflow-x: auto;
+    box-shadow: 0 1px 4px rgba(44, 37, 32, 0.04);
+  }
+
+  .diagram-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    font-weight: 500;
+  }
+
+  /* ── Cards ── */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 22px 0; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 22px 0; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    transition: all 0.25s ease;
+    box-shadow: 0 1px 3px rgba(44, 37, 32, 0.04);
+  }
+
+  .card:hover {
+    border-color: var(--border-strong);
+    box-shadow: 0 4px 12px rgba(44, 37, 32, 0.08);
+    transform: translateY(-2px);
+  }
+
+  .card .icon { font-size: 24px; margin-bottom: 12px; }
+  .card h4 {
+    margin: 0 0 8px;
+    color: var(--text);
+    text-transform: none;
+    letter-spacing: 0;
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .card p { font-size: 13.5px; margin: 0; line-height: 1.7; }
+
+  /* ── Numbered steps ── */
+  .steps { counter-reset: step; margin: 24px 0; }
+
+  .step {
+    display: flex;
+    gap: 20px;
+    padding: 20px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .step:last-child { border: none; }
+
+  .step-num {
+    min-width: 36px; height: 36px; border-radius: 50%;
+    background: var(--clr-process);
+    color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 14px; flex-shrink: 0;
+    font-family: 'Fraunces', serif;
+    box-shadow: 0 2px 8px rgba(26, 107, 138, 0.2);
+  }
+
+  .step-content h4 {
+    margin: 0 0 6px;
+    color: var(--text);
+    text-transform: none;
+    letter-spacing: 0;
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .step-content p { margin: 0; font-size: 14px; }
+
+  /* ── Guarantee cards ── */
+  .guarantee-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 22px 0; }
+
+  .g-card {
+    border-radius: var(--radius);
+    padding: 22px;
+    border: 1px solid;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+  }
+  .g-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+  }
+
+  .g-card h4 {
+    text-transform: none;
+    letter-spacing: 0;
+    font-family: 'Fraunces', serif;
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0 0 10px;
+  }
+  .g-card p { font-size: 13.5px; margin: 0 0 12px; line-height: 1.65; }
+
+  .g-card .badge {
+    font-size: 10.5px;
+    padding: 3px 10px;
+    border-radius: 100px;
+    font-weight: 600;
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.3px;
+  }
+
+  .g-amo { background: #EDF5F0; border-color: #B8D8C5; }
+  .g-amo h4 { color: var(--clr-toolkit); }
+
+  .g-almo { background: #EDF3F8; border-color: #B8CCE0; }
+  .g-almo h4 { color: #2A6496; }
+
+  .g-eo { background: #F4EDF6; border-color: #D0B8D8; }
+  .g-eo h4 { color: var(--clr-beyond); }
+
+  /* ── Kafka diagram box ── */
+  .kafka-visual {
+    background: var(--code-bg);
+    border: none;
+    border-radius: var(--radius);
+    padding: 28px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12.5px;
+    margin: 24px 0;
+    overflow-x: auto;
+    color: var(--code-text);
+    box-shadow: 0 4px 16px rgba(44, 37, 32, 0.12);
+  }
+
+  .partition-row { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+  .partition-label { color: var(--clr-queues); min-width: 110px; font-size: 11.5px; font-weight: 600; }
+
+  .msg-box {
+    background: #3D3530;
+    border: 1px solid #564E46;
+    border-radius: 5px;
+    padding: 5px 12px;
+    color: #B0A89E;
+    font-size: 11px;
+    min-width: 58px;
+    text-align: center;
+    transition: background 0.2s ease;
+  }
+  .msg-box.head { background: rgba(91, 79, 207, 0.25); border-color: #7B6FDF; color: #A8A0F0; font-weight: 600; }
+  .msg-box.consumed { opacity: 0.35; }
+  .offset-label { color: #786F64; font-size: 10px; margin-top: 4px; text-align: center; }
+
+  /* ── Tech pills ── */
+  .tech-row { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0; }
+  .tech-pill {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 18px;
+    font-size: 13.5px;
+  }
+  .tech-pill strong {
+    display: block;
+    color: var(--text);
+    font-family: 'Fraunces', serif;
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  /* ── Beyond card ── */
+  .beyond-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--clr-beyond);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    padding: 22px 24px;
+    margin: 18px 0;
+    transition: box-shadow 0.25s ease, transform 0.25s ease;
+  }
+  .beyond-card:hover {
+    box-shadow: 0 4px 12px rgba(44, 37, 32, 0.06);
+    transform: translateX(2px);
+  }
+  .beyond-card h4 {
+    color: var(--clr-beyond);
+    text-transform: none;
+    letter-spacing: 0;
+    font-family: 'Fraunces', serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0 0 10px;
+  }
+  .beyond-card p { font-size: 14px; margin: 0; line-height: 1.75; }
+
+  hr { border: none; border-top: 1px solid var(--border); margin: 56px 0; }
+
+  /* ── Back to top ── */
+  .back-to-top {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(44, 37, 32, 0.15);
+    z-index: 50;
+  }
+  .back-to-top.visible { opacity: 1; transform: translateY(0); }
+  .back-to-top:hover { background: var(--clr-concepts); transform: translateY(-2px) scale(1.05); }
+
+  /* ── Responsive ── */
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    main { margin-left: 0; padding: 32px 24px 80px; }
+    h1 { font-size: 36px; }
+    .grid2, .grid3, .guarantee-cards { grid-template-columns: 1fr; }
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  /* ── Selection color ── */
+  ::selection { background: rgba(91, 79, 207, 0.15); color: var(--text); }
+
+  /* ── Mermaid overrides ── */
+  .mermaid { overflow-x: auto; }
+</style>
+</head>
+<body>
+
+<!-- Reading Progress Bar -->
+<div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+<!-- Back to Top -->
+<button class="back-to-top" id="backToTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">&#8593;</button>
+
+<nav class="sidebar">
+  <div class="logo">
+    <span>HLD Deep Dive</span>
+    <span class="subtitle">A complete learning guide</span>
+  </div>
+  <a href="#what-is-hld" class="section-link">What is HLD</a>
+  <a href="#toolkit" class="section-link">The HLD Toolkit</a>
+  <a href="#toolkit-lb" class="sub">Load Balancing</a>
+  <a href="#toolkit-cache" class="sub">Caching</a>
+  <a href="#toolkit-db" class="sub">Databases</a>
+  <a href="#toolkit-cdn" class="sub">CDN</a>
+  <a href="#core-concepts" class="section-link">Core Concepts</a>
+  <a href="#scalability" class="sub">Scalability</a>
+  <a href="#cap" class="sub">CAP Theorem</a>
+  <a href="#latency" class="sub">Latency vs Throughput</a>
+  <a href="#async-sync" class="sub">Async vs Sync</a>
+  <a href="#mq-video" class="section-link">Message Queues</a>
+  <a href="#mq-why" class="sub">Why Queues Exist</a>
+  <a href="#mq-anatomy" class="sub">Anatomy of a Queue</a>
+  <a href="#mq-guarantees" class="sub">Delivery Guarantees</a>
+  <a href="#mq-idempotency" class="sub">Idempotency</a>
+  <a href="#mq-kafka" class="sub">Kafka Deep Dive</a>
+  <a href="#mq-patterns" class="sub">Backpressure & DLQ</a>
+  <a href="#beyond" class="section-link">Beyond the Video</a>
+  <a href="#hld-process" class="section-link">HLD Interview Process</a>
+  <a href="#mental-model" class="section-link">Memory System</a>
+</nav>
+
+<main>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="eyebrow">// hld_guide.html &middot; message queues edition</div>
+    <h1>High Level<br><span>Design</span> Primer</h1>
+    <p class="hero-desc">Built for someone who's done a URL shortener and wants to actually retain HLD concepts &mdash; not just memorise them for the next interview.</p>
+    <div class="tag-row">
+      <span class="tag" style="background:rgba(184,92,56,0.1);color:var(--clr-intro);border:1px solid rgba(184,92,56,0.25)">Scalability</span>
+      <span class="tag" style="background:rgba(91,79,207,0.1);color:var(--clr-concepts);border:1px solid rgba(91,79,207,0.25)">Message Queues</span>
+      <span class="tag" style="background:rgba(45,106,79,0.1);color:var(--clr-toolkit);border:1px solid rgba(45,106,79,0.25)">Kafka Internals</span>
+      <span class="tag" style="background:rgba(123,45,142,0.1);color:var(--clr-beyond);border:1px solid rgba(123,45,142,0.25)">CAP Theorem</span>
+      <span class="tag" style="background:rgba(194,84,10,0.1);color:var(--clr-queues);border:1px solid rgba(194,84,10,0.25)">Idempotency</span>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- 01: WHAT IS HLD -->
+  <!-- ═══════════════════════════════════ -->
+  <section class="section" id="what-is-hld">
+    <div class="section-num">Section 01</div>
+    <h2>What is High Level Design?</h2>
+
+    <p>HLD is the practice of designing the <strong>architecture of a distributed system</strong> &mdash; deciding which components exist, how they're connected, how data flows between them, and how the system survives failures and load spikes.</p>
+
+    <p>Unlike LLD (which asks &ldquo;how should this code be structured?&rdquo;), HLD asks: <strong>&ldquo;How do I build a system that a million users can use without it falling over?&rdquo;</strong></p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-label">The HLD thinking model &mdash; every system is built from these primitives</div>
+      <div class="mermaid">
+graph TB
+  subgraph CLIENT["Client Layer"]
+    C[Browser / Mobile App]
+  end
+  subgraph ENTRY["Entry Layer"]
+    DNS[DNS]
+    CDN[CDN / Edge Cache]
+    LB[Load Balancer]
+  end
+  subgraph APP["Application Layer"]
+    S1[App Server]
+    S2[App Server]
+    S3[App Server]
+  end
+  subgraph ASYNC["Async Processing"]
+    MQ[Message Queue]
+    W1[Worker]
+    W2[Worker]
+  end
+  subgraph DATA["Data Layer"]
+    CACHE[Cache - Redis]
+    PRIM[(Primary DB)]
+    REP[(Replica DB)]
+    OBJ[Object Store - S3]
+  end
+
+  C --> DNS --> CDN
+  CDN -->|Cache miss| LB
+  LB --> S1 & S2 & S3
+  S1 & S2 & S3 --> CACHE
+  CACHE -->|miss| PRIM
+  PRIM --> REP
+  S1 & S2 & S3 --> MQ
+  MQ --> W1 & W2
+  W1 & W2 --> OBJ
+  W1 & W2 --> PRIM
+
+  style CLIENT fill:#FAF7F2,stroke:#B85C38,color:#2C2520
+  style ENTRY fill:#FAF7F2,stroke:#5B4FCF,color:#2C2520
+  style APP fill:#FAF7F2,stroke:#2D6A4F,color:#2C2520
+  style ASYNC fill:#FAF7F2,stroke:#C2540A,color:#2C2520
+  style DATA fill:#FAF7F2,stroke:#7B2D8E,color:#2C2520
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">Why you forget HLD concepts</div>
+      <p>HLD concepts are abstract without a motivating <em>problem</em>. The fix is to always anchor every concept to a failure mode: &ldquo;What breaks if we don't have this?&rdquo; A cache exists because DB queries are slow under load. A queue exists because services crash and we can't lose work. Lock the concept to the failure, and it sticks.</p>
+    </div>
+
+    <h3>The Three Forces Driving Every HLD Decision</h3>
+    <div class="grid3">
+      <div class="card">
+        <div class="icon">&#x1F4C8;</div>
+        <h4>Scale</h4>
+        <p>What happens at 1,000x current load? Can we add more machines instead of bigger machines?</p>
+      </div>
+      <div class="card">
+        <div class="icon">&#x1F4A5;</div>
+        <h4>Reliability</h4>
+        <p>What happens when a server dies? A datacenter goes down? A dependency is slow?</p>
+      </div>
+      <div class="card">
+        <div class="icon">&#x26A1;</div>
+        <h4>Performance</h4>
+        <p>How fast can we respond? What's the 99th percentile latency? Where are the bottlenecks?</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- 02: TOOLKIT -->
+  <!-- ═══════════════════════════════════ -->
+  <section class="section" id="toolkit">
+    <div class="section-num">Section 02</div>
+    <h2>The HLD Toolkit &mdash; Every Component You Need to Know</h2>
+
+    <h3 id="toolkit-lb">Load Balancer</h3>
+    <p>Distributes incoming requests across multiple application servers. The core enabler of <strong>horizontal scaling</strong>. Without it, adding more servers does nothing &mdash; requests still go to one machine.</p>
+
+    <table>
+      <thead><tr><th>Algorithm</th><th>How it works</th><th>Best for</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Round Robin</strong></td><td>Requests go to servers in turn: S1, S2, S3, S1&hellip;</td><td>Stateless services with similar server specs</td></tr>
+        <tr><td><strong>Least Connections</strong></td><td>Sends to whichever server has fewest open connections</td><td>Long-lived connections, uneven load</td></tr>
+        <tr><td><strong>IP Hash</strong></td><td>Same client IP always goes to same server</td><td>Sticky sessions (session stored on server)</td></tr>
+        <tr><td><strong>Weighted</strong></td><td>Stronger servers get more requests</td><td>Mixed hardware tiers</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="toolkit-cache">Caching</h3>
+    <p>Store expensive-to-compute results closer to the consumer. The #1 tool for reducing latency and DB load. Redis is the standard answer.</p>
+
+    <table>
+      <thead><tr><th>Strategy</th><th>Flow</th><th>Tradeoff</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Cache-Aside (Lazy)</strong></td><td>Read: check cache &rarr; miss &rarr; fetch DB &rarr; populate cache</td><td>Cache miss on first access; risk of stale data</td></tr>
+        <tr><td><strong>Write-Through</strong></td><td>Every DB write also writes to cache</td><td>Always consistent; wasted cache for unread data</td></tr>
+        <tr><td><strong>Write-Back</strong></td><td>Write to cache only; async flush to DB</td><td>Fastest writes; risk of data loss if cache crashes</td></tr>
+        <tr><td><strong>Read-Through</strong></td><td>Cache sits in front of DB; cache handles miss itself</td><td>Simpler app code; cache vendor must support it</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout orange">
+      <div class="callout-title">Cache Invalidation &mdash; the hard problem</div>
+      <p>Phil Karlton famously said: &ldquo;There are only two hard things in computer science: cache invalidation and naming things.&rdquo; When your DB data changes, how does the cache know to evict or update the stale entry? TTL (time-to-live) is the simple answer. Event-based invalidation is the robust answer.</p>
+    </div>
+
+    <h3 id="toolkit-db">Database Choices</h3>
+    <table>
+      <thead><tr><th>Type</th><th>Examples</th><th>Use when</th><th>Avoid when</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Relational (SQL)</strong></td><td>PostgreSQL, MySQL</td><td>Strong consistency needed; complex joins; ACID transactions</td><td>Massive write scale; truly schema-less data</td></tr>
+        <tr><td><strong>Document</strong></td><td>MongoDB, Firestore</td><td>Flexible schema; nested/hierarchical data</td><td>Complex joins between collections</td></tr>
+        <tr><td><strong>Key-Value</strong></td><td>Redis, DynamoDB</td><td>Session storage, caching, simple lookups by ID</td><td>Complex queries, analytics</td></tr>
+        <tr><td><strong>Wide-Column</strong></td><td>Cassandra, HBase</td><td>Very high write throughput; time-series; geographically distributed</td><td>Complex reads; joins</td></tr>
+        <tr><td><strong>Graph</strong></td><td>Neo4j</td><td>Relationship-heavy data (social networks, fraud detection)</td><td>Most general use cases</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="toolkit-cdn">CDN (Content Delivery Network)</h3>
+    <p>A geographically distributed cache of <strong>static assets</strong> (images, JS, CSS, videos). Instead of every request going to your origin server in Mumbai, a user in New York gets served from a CDN PoP (Point of Presence) in New York. Reduces latency from ~200ms to ~5ms for static content.</p>
+
+    <div class="callout green">
+      <div class="callout-title">Your URL Shortener &mdash; where CDN fits</div>
+      <p>In your short URL design: the redirect itself (the 302 response) can be cached at CDN edge. A heavily accessed short URL never hits your origin servers. This is free horizontal scaling for reads.</p>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- 03: CORE CONCEPTS -->
+  <!-- ═══════════════════════════════════ -->
+  <section class="section" id="core-concepts">
+    <div class="section-num">Section 03</div>
+    <h2>Core Concepts &mdash; The Theory That Drives Every Decision</h2>
+
+    <h3 id="scalability">Scalability</h3>
+
+    <div class="grid2">
+      <div class="card" style="border-color:rgba(45,106,79,0.4)">
+        <div class="icon">&#x2194;&#xFE0F;</div>
+        <h4 style="color:var(--clr-toolkit)">Horizontal Scaling (Scale Out)</h4>
+        <p>Add more machines. Each machine is identical. The load balancer distributes work. This is what cloud was built for. Effectively unlimited ceiling.</p>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:10px"><strong style="color:var(--text-secondary)">Requires:</strong> stateless services, shared data store</p>
+      </div>
+      <div class="card" style="border-color:rgba(184,92,56,0.4)">
+        <div class="icon">&#x2195;&#xFE0F;</div>
+        <h4 style="color:var(--clr-intro)">Vertical Scaling (Scale Up)</h4>
+        <p>Make one machine bigger (more RAM, more CPU). Simpler operationally. But hits a hard ceiling &mdash; there's only so big a single machine can get.</p>
+        <p style="font-size:12px;color:var(--text-muted);margin-top:10px"><strong style="color:var(--text-secondary)">Good as a first step,</strong> not a long-term strategy</p>
+      </div>
+    </div>
+
+    <h3 id="cap">CAP Theorem &mdash; The Most Important Theory in Distributed Systems</h3>
+    <p>A distributed system can only guarantee <strong>two of three</strong> properties simultaneously:</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-label">CAP Theorem &mdash; pick any two</div>
+      <div class="mermaid">
+graph TD
+  CAP["Distributed System"]
+  C["Consistency\nEvery read gets the\nmost recent write"]
+  A["Availability\nEvery request gets\na response (no errors)"]
+  P["Partition Tolerance\nSystem works even if\nnodes can't talk to each other"]
+
+  CAP --- C
+  CAP --- A
+  CAP --- P
+
+  CP["CP Systems\nHBase, Zookeeper,\nMongoDB (strong mode)\nChoose consistency over\navailability during split"]
+  AP["AP Systems\nCassandra, CouchDB,\nDynamoDB (eventual)\nChoose availability over\nconsistency during split"]
+  CA["CA Systems\nPostgreSQL, MySQL\n(single node only!)\nCan't tolerate partitions\nin distributed setup"]
+
+  C & P --> CP
+  A & P --> AP
+  C & A --> CA
+
+  style CP fill:#EDF3F8,stroke:#5B4FCF,color:#2C2520
+  style AP fill:#EDF5F0,stroke:#2D6A4F,color:#2C2520
+  style CA fill:#F8EDEE,stroke:#A63D40,color:#2C2520
+      </div>
+    </div>
+
+    <div class="callout red">
+      <div class="callout-title">The Partition Tolerance caveat</div>
+      <p>In any real distributed system, network partitions (nodes losing the ability to communicate) <em>will</em> happen. So the real choice is always <strong>C vs A</strong> &mdash; what do you do during a network partition? Do you refuse to answer (consistent) or answer with potentially stale data (available)?</p>
+    </div>
+
+    <h3 id="latency">Latency vs Throughput</h3>
+    <table>
+      <thead><tr><th>Term</th><th>Definition</th><th>Analogy</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Latency</strong></td><td>How long does a single request take?</td><td>Time for one car to drive from A to B</td></tr>
+        <tr><td><strong>Throughput</strong></td><td>How many requests can we handle per second?</td><td>How many cars per hour can fit on the highway</td></tr>
+        <tr><td><strong>Bandwidth</strong></td><td>Maximum data transfer rate of a channel</td><td>Number of lanes on the highway</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout">
+      <div class="callout-title">Numbers every engineer should know (order of magnitude)</div>
+      <p>L1 cache: ~1ns &middot; L2 cache: ~10ns &middot; RAM read: ~100ns &middot; SSD read: ~100&micro;s &middot; HDD read: ~10ms &middot; Network within datacenter: ~0.5ms &middot; Cross-region network: ~50&ndash;150ms</p>
+      <p style="margin-top:8px">This is why caches matter so much &mdash; serving from RAM is <strong>100,000x faster</strong> than a disk read.</p>
+    </div>
+
+    <h3 id="async-sync">Synchronous vs Asynchronous Communication</h3>
+    <p>This is the setup for the entire video. Understanding <em>why</em> we move from sync to async is more important than knowing what a queue is.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-label">Sync (blocking) vs Async (decoupled) request flow</div>
+      <div class="mermaid">
+sequenceDiagram
+  rect rgb(248, 237, 238)
+    Note over User,FilterSvc: SYNCHRONOUS — User waits for everything
+    User->>+Server: Upload photo
+    Server->>+ResizeSvc: resize(photo)
+    ResizeSvc-->>-Server: done
+    Server->>+FilterSvc: applyFilter(photo)
+    FilterSvc-->>-Server: done
+    Server->>+ModerationSvc: moderate(photo)
+    ModerationSvc-->>-Server: done
+    Server-->>-User: Upload complete (5 seconds later)
+  end
+
+  rect rgb(237, 245, 240)
+    Note over User2,Worker: ASYNCHRONOUS — User gets instant response
+    User2->>+Server2: Upload photo
+    Server2->>Queue: enqueue(processPhoto job)
+    Server2-->>-User2: Received! Processing in background.
+    Queue->>Worker: deliver job
+    Worker->>Worker: resize + filter + moderate
+    Worker->>Queue: ACK (job done)
+  end
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- 04: MESSAGE QUEUES -->
+  <!-- ═══════════════════════════════════ -->
+  <section class="section" id="mq-video">
+    <div class="section-num">Section 04</div>
+    <h2>Message Queues &mdash; Complete Deep Dive</h2>
+    <p>This section covers everything in the video &mdash; and then goes significantly deeper. By the time you're done reading this, the video will feel like a review.</p>
+
+    <h3 id="mq-why">The Four Problems Queues Solve</h3>
+    <div class="grid2">
+      <div class="card">
+        <div class="icon">&#x23F1;&#xFE0F;</div>
+        <h4>Latency &mdash; User doesn't need to wait</h4>
+        <p>If you can decouple the <em>acknowledgement</em> of work from the <em>completion</em> of work, the user gets a fast response. Sending a welcome email doesn't need to block a signup response.</p>
+      </div>
+      <div class="card">
+        <div class="icon">&#x1F30A;</div>
+        <h4>Bursty Traffic &mdash; The buffer</h4>
+        <p>Without a queue: 5,000 req/s hits your worker fleet directly &rarr; overload &rarr; timeouts. With a queue: 5,000 messages land in the queue; workers drain it at their own pace of 500/s. No dropped work.</p>
+      </div>
+      <div class="card">
+        <div class="icon">&#x1F517;</div>
+        <h4>Decoupling &mdash; Independent scaling</h4>
+        <p>Upload servers are lightweight (just save file + enqueue). Processing workers are heavy (GPU-intensive). Without a queue, they're the same process. With a queue, you scale them independently.</p>
+      </div>
+      <div class="card">
+        <div class="icon">&#x1F6E1;&#xFE0F;</div>
+        <h4>Reliability &mdash; Work survives crashes</h4>
+        <p>If a worker crashes mid-job, the message is never ACKed, so the queue redelivers it to another worker. Without a queue: crash = lost work forever.</p>
+      </div>
+    </div>
+
+    <h3 id="mq-anatomy">Anatomy of a Message Queue</h3>
+    <div class="diagram-wrap">
+      <div class="diagram-label">Producer &rarr; Queue &rarr; Consumer flow with ACK lifecycle</div>
+      <div class="mermaid">
+sequenceDiagram
+  participant P as Producer
+  participant Q as Queue
+  participant C1 as Consumer 1
+  participant C2 as Consumer 2
+
+  P->>Q: enqueue(msg: "process photo_456")
+  Note over Q: Message stored durably
+
+  Q->>C1: deliver(msg) — msg now "invisible" to others
+  Note over C1: Worker processes the photo
+
+  alt Happy path
+    C1->>Q: ACK
+    Note over Q: Message permanently deleted
+  else Consumer crashes before ACK
+    Note over C1: crashes
+    Note over Q: Visibility timeout expires (e.g. 30s)
+    Q->>C2: redeliver(msg) to another worker
+    C2->>Q: ACK
+  end
+      </div>
+    </div>
+
+    <h4>Key Properties of a Message</h4>
+    <table>
+      <thead><tr><th>Property</th><th>What it is</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Message ID</strong></td><td>Unique identifier &mdash; used by consumers to detect duplicates</td></tr>
+        <tr><td><strong>Body / Payload</strong></td><td>The actual work to be done (JSON, binary, etc.)</td></tr>
+        <tr><td><strong>Visibility Timeout</strong></td><td>(SQS) Time during which a delivered message is hidden from other consumers</td></tr>
+        <tr><td><strong>Delivery Count</strong></td><td>How many times this message has been delivered (used to detect poison messages)</td></tr>
+        <tr><td><strong>TTL</strong></td><td>Time after which an unprocessed message is discarded</td></tr>
+        <tr><td><strong>Partition Key</strong></td><td>(Kafka) Determines which partition the message routes to &mdash; controls ordering</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="mq-guarantees">Delivery Guarantees &mdash; What the Video Calls the &ldquo;Holy Grail&rdquo;</h3>
+    <p>This is one of the most tested topics in system design interviews. Understand all three deeply.</p>
+
+    <div class="guarantee-cards">
+      <div class="g-card g-amo">
+        <span class="badge" style="background:rgba(45,106,79,0.15);color:var(--clr-toolkit)">At Most Once</span>
+        <h4>Fire &amp; Forget</h4>
+        <p>Message is deleted from the queue as soon as it's delivered, before the consumer processes it. If the consumer crashes, the message is gone forever.</p>
+        <p style="font-size:12px;color:var(--text-muted)"><strong style="color:var(--text-secondary)">Use when:</strong> Occasional loss is fine. Analytics events, telemetry, metrics aggregation.</p>
+      </div>
+      <div class="g-card g-almo">
+        <span class="badge" style="background:rgba(91,79,207,0.12);color:var(--clr-concepts)">At Least Once</span>
+        <h4>Industry Standard</h4>
+        <p>Message is kept in queue until ACK received. Consumer <em>must</em> handle receiving the same message more than once &mdash; it must be idempotent.</p>
+        <p style="font-size:12px;color:var(--text-muted)"><strong style="color:var(--text-secondary)">Use when:</strong> You can't lose work. SQS standard, Kafka default behavior.</p>
+      </div>
+      <div class="g-card g-eo">
+        <span class="badge" style="background:rgba(123,45,142,0.12);color:var(--clr-beyond)">Exactly Once</span>
+        <h4>The Holy Grail</h4>
+        <p>Processed precisely one time. Requires distributed transactions or consensus protocols between the queue and your data store. Massive performance overhead.</p>
+        <p style="font-size:12px;color:var(--text-muted)"><strong style="color:var(--text-secondary)">Use when:</strong> Financial transactions. Kafka Transactions API + transactional DB write together.</p>
+      </div>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">Interview insight &mdash; the question behind the question</div>
+      <p>When an interviewer asks &ldquo;what delivery guarantee does your queue use?&rdquo; &mdash; they're really asking &ldquo;have you thought about what happens when a message is processed twice?&rdquo; The right follow-up from you is always: &ldquo;I'll use at-least-once delivery and make all consumers idempotent.&rdquo;</p>
+    </div>
+
+    <h3 id="mq-idempotency">Idempotency &mdash; How to Actually Implement It</h3>
+    <p>The video mentions idempotency as a requirement. Let's go deeper on <em>how</em> you achieve it, because this is what an interviewer will probe.</p>
+
+    <p><strong>Idempotent</strong> means: calling an operation multiple times produces the same result as calling it once. F(F(x)) = F(x).</p>
+
+    <table>
+      <thead><tr><th>Scenario</th><th>Non-idempotent</th><th>Idempotent</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Payment processing</td>
+          <td>&ldquo;Charge card $50&rdquo; &mdash; processed twice = $100 charged</td>
+          <td>&ldquo;If payment_id=abc123 not processed, charge $50&rdquo; &mdash; safe to retry</td>
+        </tr>
+        <tr>
+          <td>Profile picture</td>
+          <td>&ldquo;Add entry to profile_images table&rdquo;</td>
+          <td>&ldquo;UPSERT profile_image WHERE user_id=X SET img=Y&rdquo;</td>
+        </tr>
+        <tr>
+          <td>Counter increment</td>
+          <td>&ldquo;UPDATE counter SET val = val + 1&rdquo;</td>
+          <td>&ldquo;UPDATE counter SET val = 42 WHERE last_updated &lt; event_time&rdquo;</td>
+        </tr>
+        <tr>
+          <td>Email sending</td>
+          <td>Always send email for each message received</td>
+          <td>Check idempotency_key in Redis; skip if already sent</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <pre><code><span class="cm">// Idempotency implementation pattern — using a deduplication store</span>
+<span class="kw">async function</span> <span class="fn">processPayment</span>(message: <span class="val">PaymentMessage</span>) {
+  <span class="kw">const</span> { messageId, userId, amount } = message;
+
+  <span class="cm">// Step 1: Check if we've seen this message before</span>
+  <span class="kw">const</span> alreadyProcessed = <span class="kw">await</span> redis.<span class="fn">get</span>(<span class="str">`processed:${messageId}`</span>);
+  <span class="kw">if</span> (alreadyProcessed) {
+    console.<span class="fn">log</span>(<span class="str">`Duplicate message ${messageId} — skipping`</span>);
+    <span class="kw">return</span>; <span class="cm">// Safe to return — this is a duplicate</span>
+  }
+
+  <span class="cm">// Step 2: Do the actual work in a transaction</span>
+  <span class="kw">await</span> db.<span class="fn">transaction</span>(<span class="kw">async</span> (trx) => {
+    <span class="kw">await</span> trx.<span class="fn">insert</span>(<span class="str">'payments'</span>, { userId, amount, messageId });
+    <span class="kw">await</span> trx.<span class="fn">update</span>(<span class="str">'wallets'</span>, { balance: balance - amount }, { userId });
+  });
+
+  <span class="cm">// Step 3: Mark as processed — with TTL to keep Redis lean</span>
+  <span class="kw">await</span> redis.<span class="fn">setex</span>(<span class="str">`processed:${messageId}`</span>, <span class="num">86400</span>, <span class="str">'1'</span>);
+  <span class="cm">// TTL = 24h. Messages don't need to be deduplicated forever.</span>
+}</code></pre>
+
+    <!-- KAFKA DEEP DIVE -->
+    <h3 id="mq-kafka">Kafka &mdash; The Internals the Video Glosses Over</h3>
+    <p>The video mentions Kafka as &ldquo;the industry standard.&rdquo; Here's what's actually happening under the hood, because interviewers at Meta/Google will ask.</p>
+
+    <h4>Topics, Partitions, and Offsets</h4>
+    <p>A Kafka <strong>topic</strong> is a logical stream of messages (e.g., &ldquo;photo-processing-jobs&rdquo;). A topic is split into <strong>partitions</strong> &mdash; ordered, immutable append-only logs. Each message has an <strong>offset</strong> &mdash; its sequential position within a partition.</p>
+
+    <div class="kafka-visual">
+      <div style="color:#B0A89E;margin-bottom:14px;font-size:11.5px">TOPIC: photo-processing-jobs (3 partitions)</div>
+      <div class="partition-row">
+        <span class="partition-label">Partition 0</span>
+        <div>
+          <div style="display:flex;gap:4px">
+            <div class="msg-box consumed">msg_1</div>
+            <div class="msg-box consumed">msg_4</div>
+            <div class="msg-box consumed">msg_7</div>
+            <div class="msg-box head">msg_10 &larr;</div>
+            <div class="msg-box">msg_13</div>
+            <div class="msg-box">msg_16</div>
+          </div>
+          <div style="display:flex;gap:4px;margin-top:2px">
+            <div class="offset-label" style="min-width:58px">offset 0</div>
+            <div class="offset-label" style="min-width:58px">1</div>
+            <div class="offset-label" style="min-width:58px">2</div>
+            <div class="offset-label" style="min-width:58px">3 &larr; consumer A committed here</div>
+          </div>
+        </div>
+      </div>
+      <div class="partition-row" style="margin-top:12px">
+        <span class="partition-label">Partition 1</span>
+        <div>
+          <div style="display:flex;gap:4px">
+            <div class="msg-box consumed">msg_2</div>
+            <div class="msg-box consumed">msg_5</div>
+            <div class="msg-box head">msg_8 &larr;</div>
+            <div class="msg-box">msg_11</div>
+            <div class="msg-box">msg_14</div>
+          </div>
+        </div>
+      </div>
+      <div class="partition-row" style="margin-top:12px">
+        <span class="partition-label">Partition 2</span>
+        <div>
+          <div style="display:flex;gap:4px">
+            <div class="msg-box consumed">msg_3</div>
+            <div class="msg-box consumed">msg_6</div>
+            <div class="msg-box consumed">msg_9</div>
+            <div class="msg-box head">msg_12 &larr;</div>
+            <div class="msg-box">msg_15</div>
+          </div>
+        </div>
+      </div>
+      <div style="color:#786F64;font-size:11px;margin-top:14px">&larr; grey = already consumed &ensp;|&ensp; highlighted = consumer's current head &ensp;|&ensp; plain = not yet consumed</div>
+    </div>
+
+    <h4>Consumer Groups &mdash; The Key to Parallel Processing</h4>
+
+    <div class="diagram-wrap">
+      <div class="diagram-label">Consumer groups &mdash; each group gets ALL messages independently</div>
+      <div class="mermaid">
+graph LR
+  T[Topic: orders\nP0, P1, P2]
+
+  subgraph GRP1["Consumer Group A: Email Service"]
+    C1[Consumer A1\nreads P0]
+    C2[Consumer A2\nreads P1]
+    C3[Consumer A3\nreads P2]
+  end
+
+  subgraph GRP2["Consumer Group B: Analytics Service"]
+    C4[Consumer B1\nreads P0+P1]
+    C5[Consumer B2\nreads P2]
+  end
+
+  T --> C1 & C2 & C3
+  T --> C4 & C5
+
+  style GRP1 fill:#EDF3F8,stroke:#5B4FCF,color:#2C2520
+  style GRP2 fill:#EDF5F0,stroke:#2D6A4F,color:#2C2520
+      </div>
+    </div>
+
+    <p><strong>Critical rule:</strong> Within a consumer group, each partition is assigned to exactly one consumer. So with 3 partitions, you get at most 3x parallel consumers per group. <em>Adding a 4th consumer does nothing &mdash; one sits idle.</em> This is a classic interview trap question.</p>
+
+    <h4>Partition Keys &mdash; Ordering vs Distribution Tradeoff</h4>
+
+    <div class="grid2">
+      <div class="card">
+        <div class="icon">&#x2705;</div>
+        <h4>Good partition key: user_id</h4>
+        <p>All transactions for user X go to the same partition &rarr; processed in order. Even distribution if user IDs are uniformly distributed (UUID, hash).</p>
+      </div>
+      <div class="card">
+        <div class="icon">&#x26A0;&#xFE0F;</div>
+        <h4>Hot partition problem: city</h4>
+        <p>NYC generates 100x more Uber rides than Boise. Partition for &ldquo;new_york&rdquo; is overwhelmed; &ldquo;boise&rdquo; partition is idle. Solution: shard further by city+borough or use consistent hashing with virtual nodes.</p>
+      </div>
+    </div>
+
+    <h4>Kafka vs Traditional Queue &mdash; The Fundamental Difference</h4>
+    <table>
+      <thead><tr><th>Feature</th><th>Traditional Queue (SQS, RabbitMQ)</th><th>Kafka (Log-based)</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Deletion</strong></td><td>Message deleted after ACK</td><td>Message retained on disk (days/weeks)</td></tr>
+        <tr><td><strong>Replay</strong></td><td>Gone once consumed</td><td>Seek to any offset and replay</td></tr>
+        <tr><td><strong>Consumer groups</strong></td><td>Single consumer claim per message</td><td>Each consumer group reads independently</td></tr>
+        <tr><td><strong>Ordering</strong></td><td>FIFO (SQS FIFO queue only)</td><td>Guaranteed ordering within a partition</td></tr>
+        <tr><td><strong>Throughput</strong></td><td>Thousands/sec per queue</td><td>Millions/sec per cluster</td></tr>
+        <tr><td><strong>Primary use case</strong></td><td>Task queues, work distribution</td><td>Event streaming, audit logs, microservice events</td></tr>
+      </tbody>
+    </table>
+
+    <!-- BACKPRESSURE & DLQ -->
+    <h3 id="mq-patterns">Backpressure &amp; Dead Letter Queues</h3>
+
+    <h4>Backpressure &mdash; When Consumers Can't Keep Up</h4>
+    <div class="diagram-wrap">
+      <div class="diagram-label">Backpressure strategies &mdash; what to do when the queue is filling up</div>
+      <div class="mermaid">
+flowchart TD
+  PROD[Producers — 5000 msg/sec] --> Q[Queue]
+  CONS[Consumers — 500 msg/sec] -.reads.-> Q
+
+  Q -->|Queue depth growing| ALARM[Queue depth alarm triggers]
+
+  ALARM --> OPT1["Option 1: Auto-scale consumers\nAdd more worker instances"]
+  ALARM --> OPT2["Option 2: Apply backpressure\nReturn 429 Too Many Requests\nto producers"]
+  ALARM --> OPT3["Option 3: Load shedding\nDrop low-priority messages\nPrioritize critical ones"]
+  ALARM --> OPT4["Option 4: Horizontal partition scaling\nAdd more partitions + consumers\n(Kafka only)"]
+
+  style Q fill:#FDF4ED,stroke:#C2540A,color:#2C2520
+  style ALARM fill:#F8EDEE,stroke:#A63D40,color:#2C2520
+      </div>
+    </div>
+
+    <h4>Dead Letter Queue (DLQ) &mdash; Handling Poison Messages</h4>
+    <p>A <strong>poison message</strong> is a message that will <em>always</em> fail processing &mdash; corrupt data, bug in consumer code, impossible state. Without a DLQ, the queue retries it forever, blocking other messages and looping consumers.</p>
+
+    <div class="diagram-wrap">
+      <div class="diagram-label">DLQ flow &mdash; isolating poison messages</div>
+      <div class="mermaid">
+flowchart LR
+  MQ[Main Queue] --> CONS[Consumer]
+  CONS -->|success| ACK[ACK — Message deleted]
+  CONS -->|failure| RETRY[Retry count++]
+  RETRY -->|count &lt; max_retries| MQ
+  RETRY -->|count >= max_retries| DLQ[Dead Letter Queue]
+  DLQ --> ALERT[Alert to engineers]
+  DLQ --> INSPECT[Manual inspection]
+  INSPECT -->|bug fixed| REPLAY[Replay to main queue]
+
+  style DLQ fill:#F8EDEE,stroke:#A63D40,color:#2C2520
+      </div>
+    </div>
+
+    <div class="callout orange">
+      <div class="callout-title">DLQ in your Cloudflare Queues work</div>
+      <p>You've already built DLQ handling in your Cloudflare Workers sync engine. The concept is identical &mdash; messages that fail repeatedly get moved to a secondary queue for inspection. The same pattern appears in SQS, Kafka, and every production queue system.</p>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- 05: BEYOND THE VIDEO -->
+  <!-- ═══════════════════════════════════ -->
+  <section class="section" id="beyond">
+    <div class="section-num">Section 05</div>
+    <h2>Beyond the Video &mdash; What the Video Doesn't Cover</h2>
+    <p>These are concepts that naturally extend from message queues and will make your understanding significantly deeper when you watch.</p>
+
+    <div class="beyond-card">
+      <h4>Event-Driven Architecture (EDA)</h4>
+      <p>Queues are one mechanism of EDA &mdash; a broader architectural style where services communicate exclusively by emitting and reacting to events. Instead of Service A calling Service B directly (synchronous coupling), A emits &ldquo;OrderPlaced&rdquo; and B, C, D react independently. The system becomes a network of autonomous reactors. This is how Netflix, Uber, and most large-scale companies are built.</p>
+    </div>
+
+    <div class="beyond-card">
+      <h4>CQRS + Event Sourcing &mdash; Queues at the data layer</h4>
+      <p><strong>CQRS</strong> (Command Query Responsibility Segregation): Separate your write model (commands) from your read model (queries). Commands go through a queue; the read side subscribes and builds a denormalized view optimized for reading. <strong>Event Sourcing</strong> takes this further &mdash; your database IS an append-only event log (like Kafka itself). The current state is derived by replaying all events. Kafka's retention + replay capability is what makes event sourcing practical at scale.</p>
+    </div>
+
+    <div class="beyond-card">
+      <h4>Outbox Pattern &mdash; Solving the &ldquo;dual write&rdquo; problem</h4>
+      <p>A subtle but critical problem: you need to save to DB AND publish to queue atomically. If you write to DB, then the service crashes before publishing &mdash; the event is lost. The Outbox Pattern: write to DB and an &ldquo;outbox&rdquo; table in the <em>same transaction</em>. A separate process (CDC &mdash; Change Data Capture, or a poller) reads the outbox table and publishes to the queue. Now DB write and event emission are atomic. This is the production-grade solution for reliable event publishing.</p>
+    </div>
+
+    <div class="beyond-card">
+      <h4>Kafka Log Compaction &mdash; Not just for retention</h4>
+      <p>Standard Kafka retention keeps messages for N days. <strong>Log compaction</strong> is different &mdash; it keeps only the <em>latest message per key</em>. This turns Kafka into a &ldquo;changelog store.&rdquo; Example: every update to user profile is published with key=user_id. After compaction, the topic contains the latest profile state for every user. Consumers can bootstrap their local state by reading the compacted topic. This is how Kafka Connect and Kafka Streams build local state stores.</p>
+    </div>
+
+    <div class="beyond-card">
+      <h4>Saga Pattern &mdash; Distributed transactions without two-phase commit</h4>
+      <p>A classic interview question: &ldquo;How do you handle a transaction across multiple microservices?&rdquo; (e.g., deduct inventory + charge payment + send confirmation &mdash; all must succeed or all roll back). The Saga Pattern: break it into a sequence of local transactions, each publishing an event that triggers the next step. If step N fails, trigger compensating transactions for steps 1..N-1. Two implementations: Choreography (services react to events) and Orchestration (a central saga coordinator sends commands). Message queues are the backbone of both.</p>
+    </div>
+
+    <div class="diagram-wrap">
+      <div class="diagram-label">Saga Pattern &mdash; distributed transaction using queues</div>
+      <div class="mermaid">
+sequenceDiagram
+  participant O as OrderService
+  participant Q as Message Queue
+  participant I as InventoryService
+  participant P as PaymentService
+  participant N as NotificationService
+
+  O->>Q: OrderCreated {orderId, items}
+  Q->>I: OrderCreated
+  I->>Q: StockReserved
+
+  Q->>P: StockReserved
+  P->>Q: PaymentFailed
+
+  Note over Q: Trigger compensating transactions
+  Q->>I: PaymentFailed -> ReleaseStock
+  Q->>O: PaymentFailed -> CancelOrder
+  O->>Q: OrderCancelled
+  Q->>N: OrderCancelled -> Send failure email
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- 06: HLD PROCESS -->
+  <!-- ═══════════════════════════════════ -->
+  <section class="section" id="hld-process">
+    <div class="section-num">Section 06</div>
+    <h2>HLD Interview Process &mdash; The Framework</h2>
+
+    <p>The reason HLD concepts don't stick is that people learn components in isolation without a framework for <em>applying them</em>. Here's the structured approach that makes everything connect.</p>
+
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <h4>Clarify requirements (~5 min)</h4>
+          <p>Functional: what does it do? Non-functional: scale targets (DAU, QPS), latency SLA, consistency needs, geo-distribution. Write these down &mdash; every design decision references them.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <h4>Capacity estimation (~5 min)</h4>
+          <p>Back-of-envelope: QPS (reads + writes), storage (daily data &times; retention), bandwidth. These numbers tell you whether you need caching, partitioning, CDN, and how many servers.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <h4>API design (~5 min)</h4>
+          <p>Define the key API endpoints. This forces clarity on what the system does before you worry about how. GET /photos/{id}, POST /photos, etc. Also decide sync vs async at this point.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <h4>High-level diagram (~10 min)</h4>
+          <p>Draw the core components and data flow. Client &rarr; LB &rarr; App Servers &rarr; Cache &rarr; DB. Add async path if needed. Label what's in each box. Don't dive deep yet.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <h4>Deep dive on hot spots (~15 min)</h4>
+          <p>Pick 2&ndash;3 components the interviewer cares about most. For a photo app: the queue, the DB sharding strategy, the CDN. Go deep on those. This is where patterns like DLQ, idempotency, partition keys matter.</p>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">6</div>
+        <div class="step-content">
+          <h4>Discuss tradeoffs (~5 min)</h4>
+          <p>What did you sacrifice for what gain? Strong consistency vs availability. Complexity vs reliability. Every choice has a tradeoff &mdash; name it before the interviewer asks.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════════ -->
+  <!-- 07: MEMORY SYSTEM -->
+  <!-- ═══════════════════════════════════ -->
+  <section class="section" id="mental-model">
+    <div class="section-num">Section 07</div>
+    <h2>Retention System &mdash; How to Actually Remember HLD</h2>
+
+    <p>You mentioned you find it hard to retain HLD concepts. Here's a deliberate system that actually works:</p>
+
+    <h3>Anchor Every Component to a Failure Mode</h3>
+    <table>
+      <thead><tr><th>Component</th><th>The failure without it</th><th>What it prevents</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Load Balancer</strong></td><td>Single server dies &rarr; entire app down</td><td>Single point of failure</td></tr>
+        <tr><td><strong>Cache (Redis)</strong></td><td>Every request hits DB &rarr; DB overloads at 10k QPS</td><td>Read bottleneck</td></tr>
+        <tr><td><strong>Message Queue</strong></td><td>Worker crashes mid-job &rarr; work lost forever</td><td>Lost work + latency + burst overload</td></tr>
+        <tr><td><strong>DB Replication</strong></td><td>Primary DB fails &rarr; all reads fail too</td><td>Read availability during failure</td></tr>
+        <tr><td><strong>CDN</strong></td><td>Every static file request hits Mumbai origin from NY &rarr; 200ms per asset</td><td>Static latency for remote users</td></tr>
+        <tr><td><strong>DLQ</strong></td><td>Corrupt message retried forever &rarr; queue stuck, workers looping</td><td>Poison messages blocking queue</td></tr>
+        <tr><td><strong>Idempotency key</strong></td><td>Worker processes payment twice &rarr; user charged twice</td><td>At-least-once causing duplicate effects</td></tr>
+        <tr><td><strong>Partition key</strong></td><td>All messages to partition 0 &rarr; hot partition &rarr; bottleneck</td><td>Uneven load distribution</td></tr>
+      </tbody>
+    </table>
+
+    <div class="callout green">
+      <div class="callout-title">Recommended case studies &mdash; do these next, in order</div>
+      <p>1. <strong>Instagram / Photo sharing</strong> &mdash; covers queues, CDN, object storage (ties directly to this video)<br>
+      2. <strong>Twitter feed / News feed</strong> &mdash; covers fan-out, denormalization, caching strategies<br>
+      3. <strong>Uber / Ride matching</strong> &mdash; covers geospatial indexing, websockets, hot partitions<br>
+      4. <strong>Payment system</strong> &mdash; covers idempotency, exactly-once, saga pattern<br>
+      5. <strong>Rate limiter</strong> &mdash; covers Redis, token bucket / sliding window algorithms</p>
+    </div>
+
+    <div class="callout">
+      <div class="callout-title">How your existing knowledge maps to HLD</div>
+      <p>Your Cloudflare Queues work <em>is</em> message queue design. Your Hono middleware pipeline <em>is</em> chain of responsibility + request routing. Your PlanetScale/Prisma setup <em>is</em> DB layer design with connection pooling. OCI Streaming at Oracle <em>is</em> Kafka. You've been doing HLD in practice &mdash; you just haven't been naming the patterns.</p>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  // Mermaid with light-friendly theme
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'base',
+    themeVariables: {
+      primaryColor: '#F0EBE3',
+      primaryTextColor: '#2C2520',
+      primaryBorderColor: '#5B4FCF',
+      lineColor: '#8A8078',
+      secondaryColor: '#FAF7F2',
+      tertiaryColor: '#F5F0E8',
+      background: '#FFFFFF',
+      mainBkg: '#F0EBE3',
+      nodeBorder: '#5B4FCF',
+      clusterBkg: '#FAF7F2',
+      clusterBorder: '#C8C0B4',
+      titleColor: '#2C2520',
+      edgeLabelBackground: '#FAF7F2',
+      noteBkgColor: '#F5F0E8',
+      noteBorderColor: '#C8C0B4',
+      noteTextColor: '#2C2520',
+      actorBkg: '#F0EBE3',
+      actorBorder: '#5B4FCF',
+      actorTextColor: '#2C2520',
+      actorLineColor: '#8A8078',
+      signalColor: '#2C2520',
+      signalTextColor: '#2C2520',
+      labelBoxBkgColor: '#F0EBE3',
+      labelBoxBorderColor: '#C8C0B4',
+      labelTextColor: '#2C2520',
+      loopTextColor: '#5C534A',
+      activationBorderColor: '#5B4FCF',
+      activationBkgColor: '#E8E4F8',
+      sequenceNumberColor: '#FFFFFF',
+    }
+  });
+
+  // Reading progress bar
+  window.addEventListener('scroll', () => {
+    const scrollTop = document.documentElement.scrollTop;
+    const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+    const progress = (scrollTop / scrollHeight) * 100;
+    document.getElementById('progressFill').style.width = progress + '%';
+
+    // Back to top button
+    const btn = document.getElementById('backToTop');
+    if (scrollTop > 400) {
+      btn.classList.add('visible');
+    } else {
+      btn.classList.remove('visible');
+    }
+  });
+
+  // Active sidebar link tracking
+  const sections = document.querySelectorAll('section[id], h3[id]');
+  const sidebarLinks = document.querySelectorAll('.sidebar a');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        const id = entry.target.getAttribute('id');
+        sidebarLinks.forEach(link => {
+          link.classList.remove('active');
+          if (link.getAttribute('href') === '#' + id) {
+            link.classList.add('active');
+            link.style.borderLeftColor = '';
+            // Color-code active state based on parent section
+            const section = entry.target.closest('section');
+            if (section) {
+              const sectionId = section.getAttribute('id');
+              const colorMap = {
+                'what-is-hld': 'var(--clr-intro)',
+                'toolkit': 'var(--clr-toolkit)',
+                'core-concepts': 'var(--clr-concepts)',
+                'mq-video': 'var(--clr-queues)',
+                'beyond': 'var(--clr-beyond)',
+                'hld-process': 'var(--clr-process)',
+                'mental-model': 'var(--clr-memory)',
+              };
+              link.style.borderLeftColor = colorMap[sectionId] || 'var(--clr-intro)';
+            }
+          }
+        });
+      }
+    });
+  }, {
+    rootMargin: '-10% 0px -80% 0px',
+    threshold: 0
+  });
+
+  sections.forEach(section => observer.observe(section));
+</script>
+</body>
+</html>
